@@ -8,7 +8,7 @@ import {
   FileText, Video, Upload, Search, Filter, CheckCircle2, 
   Clock, AlertTriangle, Shield, Check, X, ExternalLink, Download,
   Layers, Eye, RefreshCw, Trash2, ShieldCheck, Sparkles, AlertCircle,
-  Users, BookOpen, Film, Clapperboard, CheckSquare, FileSpreadsheet, GraduationCap
+  Users, BookOpen, Film, Clapperboard, CheckSquare, FileSpreadsheet, GraduationCap, ChevronRight
 } from 'lucide-react';
 import YouTubeIcon from '@/components/YouTubeIcon';
 import { 
@@ -792,6 +792,48 @@ export default function RecursosPage() {
           ) : null}
         </div>
       </div>
+
+      {/* Banner de Aviso de Exámenes Google Forms para el Alumno */}
+      {isAlumno && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-purple-950/60 via-indigo-950/40 to-[#0b1020] border border-purple-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl shadow-purple-950/20 animate-fade-in">
+          <div className="flex items-center space-x-3.5">
+            <div className="w-12 h-12 rounded-xl bg-[#673ab7] text-white flex items-center justify-center shrink-0 shadow-lg shadow-purple-600/30">
+              <FileSpreadsheet size={24} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-black uppercase text-purple-200 bg-purple-500/30 px-2.5 py-0.5 rounded-full border border-purple-500/40">
+                  Google Forms • CECYTE BC
+                </span>
+                {user?.grupo && (
+                  <span className="text-[11px] font-bold text-cyan-300">
+                    Tu Grupo: {user.grado || '3°'} {user.grupo}
+                  </span>
+                )}
+              </div>
+              <h4 className="text-sm sm:text-base font-bold text-white mt-1">
+                {user?.grupo ? `Exámenes interactivos para tu grupo ${user.grupo}` : 'Exámenes interactivos de Google Forms listos para contestar'}
+              </h4>
+              <p className="text-xs text-gray-300 mt-0.5">
+                Contesta tus cuestionarios escolares en formato oficial de Google Forms sin clave y obtén tu calificación de inmediato.
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => {
+              setActiveTab('examenes');
+              if (user?.grado) setSemestreFilter(user.grado);
+              if (user?.grupo) setGrupoFilter(user.grupo);
+            }}
+            className="px-5 py-2.5 rounded-xl bg-[#673ab7] hover:bg-[#5b32a3] text-white font-extrabold text-xs shadow-lg shadow-purple-600/30 transition-all cursor-pointer flex items-center space-x-2 shrink-0 justify-center"
+          >
+            <CheckSquare size={15} />
+            <span>Ver Mis Exámenes de Google Forms</span>
+            <ChevronRight size={15} />
+          </button>
+        </div>
+      )}
 
       {/* Tabs Navigation (Explorar, Validación de Admin, Mis Recursos, Canal YouTube) */}
       <div className="flex items-center gap-2 border-b border-white/10 pb-3 overflow-x-auto no-scrollbar whitespace-nowrap">

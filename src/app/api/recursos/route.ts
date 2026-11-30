@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { RecursoEducativo, extractYouTubeId, CANAL_YOUTUBE_OFICIAL } from '@/lib/recursos';
+import { readExamenes } from '@/lib/examenesDb';
 
 const PRIMARY_FILE = path.join(process.cwd(), 'data', 'recursos.json');
 const TMP_FILE = path.join('/tmp', 'recursos.json');
@@ -161,6 +162,82 @@ const DEFAULT_RECURSOS: RecursoEducativo[] = [
     fechaValidacion: '2026-11-19T10:00:00Z',
     fechaCreacion: '2026-11-19T10:00:00Z',
     vistas: 98
+  },
+  {
+    id: 'rec-exam-001',
+    examenId: 'exam-001',
+    titulo: '📝 Examen Parcial: Cálculo de Costos y Prorrateo de Inventarios',
+    descripcion: 'Evaluación oficial en formato Google Forms con clave sobre registro de inventarios perpetuos, PEPS y cálculo de costos de producción. 5 preguntas autocalificables al instante.',
+    tipo: 'examen',
+    semestre: '3°',
+    grupo: '3APGA',
+    materia: 'SUB. 2 ASISTE EN EL CÁLCULO DE COSTOS',
+    autorNombre: 'NORMAN ROY CÁRDENAS OSUNA',
+    autorEmail: 'normanroy.cardenas@cecytebc.edu.mx',
+    autorRol: 'docente',
+    estado: 'aprobado',
+    totalPreguntas: 5,
+    googleFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScCEC_EXAMPLE/viewform',
+    googleSheetUrl: 'https://docs.google.com/spreadsheets/d/1CEC_EXAMPLE_SHEET/edit',
+    fechaCreacion: '2026-11-20T10:00:00Z',
+    vistas: 12
+  },
+  {
+    id: 'rec-exam-002',
+    examenId: 'exam-002',
+    titulo: '📝 Examen Parcial I: Pensamiento Matemático y Ecuaciones Lineales',
+    descripcion: 'Cuestionario de opción múltiple Google Forms sobre resolución de ecuaciones de primer grado y sistemas 2x2. 5 preguntas autocalificables.',
+    tipo: 'examen',
+    semestre: '1°',
+    grupo: '1A',
+    materia: 'PENSAMIENTO MATEMÁTICO',
+    autorNombre: 'MARCOS MENDOZA',
+    autorEmail: 'docente.marcos@cecytebc.edu.mx',
+    autorRol: 'docente',
+    estado: 'aprobado',
+    totalPreguntas: 5,
+    googleFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScCEC_MATH_1A/viewform',
+    googleSheetUrl: 'https://docs.google.com/spreadsheets/d/1CEC_MATH_SHEET_1A/edit',
+    fechaCreacion: '2026-11-20T11:00:00Z',
+    vistas: 15
+  },
+  {
+    id: 'rec-exam-003',
+    examenId: 'exam-003',
+    titulo: '📝 Evaluación Parcial: Ensayo Argumentativo y Comprensión Crítica',
+    descripcion: 'Examen de opción múltiple con Google Forms sobre estructura discursiva, tesis y conectores argumentativos. 5 preguntas autocalificables.',
+    tipo: 'examen',
+    semestre: '3°',
+    grupo: '3BPGA',
+    materia: 'LENGUA Y COMUNICACIÓN',
+    autorNombre: 'MARIANA GÓMEZ',
+    autorEmail: 'profesora.mariana@cecytebc.edu.mx',
+    autorRol: 'docente',
+    estado: 'aprobado',
+    totalPreguntas: 5,
+    googleFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScCEC_LENGUA_3B/viewform',
+    googleSheetUrl: 'https://docs.google.com/spreadsheets/d/1CEC_LENGUA_SHEET_3B/edit',
+    fechaCreacion: '2026-11-20T12:00:00Z',
+    vistas: 8
+  },
+  {
+    id: 'rec-exam-004',
+    examenId: 'exam-004',
+    titulo: '📝 Examen Institucional: Cultura Digital y Seguridad en la Red',
+    descripcion: 'Evaluación general para todos los semestres y grupos sobre huella digital, ciberseguridad y uso ético de la IA. 5 preguntas autocalificables.',
+    tipo: 'examen',
+    semestre: 'TODOS',
+    grupo: 'TODOS',
+    materia: 'CULTURA DIGITAL',
+    autorNombre: 'MARCOS MENDOZA',
+    autorEmail: 'docente.marcos@cecytebc.edu.mx',
+    autorRol: 'docente',
+    estado: 'aprobado',
+    totalPreguntas: 5,
+    googleFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScCEC_DIGITAL_TODOS/viewform',
+    googleSheetUrl: 'https://docs.google.com/spreadsheets/d/1CEC_DIGITAL_SHEET/edit',
+    fechaCreacion: '2026-11-20T13:00:00Z',
+    vistas: 25
   }
 ];
 
@@ -190,12 +267,47 @@ const readRecursos = (): RecursoEducativo[] => {
   };
 
   const primary = tryRead(PRIMARY_FILE);
-  if (primary && primary.length > 0) return primary;
+  let baseList: RecursoEducativo[] = (primary && primary.length > 0) ? [...primary] : [...(tryRead(TMP_FILE) || DEFAULT_RECURSOS)];
 
-  const tmp = tryRead(TMP_FILE);
-  if (tmp && tmp.length > 0) return tmp;
+  // Cargar e integrar dinámicamente los exámenes de Google Forms registrados
+  try {
+    const examenes = readExamenes();
+    if (Array.isArray(examenes) && examenes.length > 0) {
+      examenes.forEach(e => {
+        const examRecId = e.recursoId || `rec-${e.id}`;
+        const existingIdx = baseList.findIndex(r => r.id === examRecId || r.examenId === e.id);
+        const examRecurso: RecursoEducativo = {
+          id: examRecId,
+          examenId: e.id,
+          titulo: `📝 ${e.titulo.replace(/^📝\s*/, '')}`,
+          descripcion: e.descripcion || 'Examen de opción múltiple Google Forms autocalificable.',
+          tipo: 'examen',
+          semestre: e.semestre,
+          grupo: e.grupo,
+          materia: e.materia,
+          autorNombre: e.docenteNombre,
+          autorEmail: e.docenteEmail,
+          autorRol: 'docente',
+          estado: 'aprobado',
+          totalPreguntas: e.totalPreguntas,
+          googleFormUrl: e.googleFormUrl,
+          googleSheetUrl: e.googleSheetUrl,
+          fechaCreacion: e.fechaCreacion,
+          vistas: 0
+        };
 
-  return DEFAULT_RECURSOS;
+        if (existingIdx >= 0) {
+          baseList[existingIdx] = { ...baseList[existingIdx], ...examRecurso };
+        } else {
+          baseList.push(examRecurso);
+        }
+      });
+    }
+  } catch (err) {
+    console.warn('Error integrando exámenes en recursos:', err);
+  }
+
+  return baseList;
 };
 
 const writeRecursos = (data: RecursoEducativo[]) => {

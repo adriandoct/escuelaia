@@ -12,8 +12,8 @@ const DEFAULT_EXAMENES: ExamenData[] = [
   {
     id: 'exam-001',
     recursoId: 'rec-exam-001',
-    titulo: 'Examen Parcial: Cálculo de Costos y Prorrateo',
-    descripcion: 'Evaluación de opción múltiple con clave sobre registro de inventarios perpetuos y cálculo de costos de producción.',
+    titulo: 'Examen Parcial: Cálculo de Costos y Prorrateo de Inventarios',
+    descripcion: 'Evaluación oficial en formato Google Forms con clave sobre registro de inventarios perpetuos, PEPS y cálculo de costos de producción.',
     semestre: '3°',
     grupo: '3APGA',
     materia: 'SUB. 2 ASISTE EN EL CÁLCULO DE COSTOS',
@@ -36,7 +36,8 @@ const DEFAULT_EXAMENES: ExamenData[] = [
           { inciso: 'D', texto: 'Eliminar el registro de mermas y desperdicios de almacén.' }
         ],
         respuestaCorrecta: 'B',
-        puntos: 2
+        puntos: 2,
+        explicacion: 'El sistema de inventarios perpetuos permite mantener un saldo continuo y actualizado de existencias y costo de ventas.'
       },
       {
         id: 'p-2',
@@ -49,7 +50,8 @@ const DEFAULT_EXAMENES: ExamenData[] = [
           { inciso: 'D', texto: 'El precio de reposición cotizado por el proveedor.' }
         ],
         respuestaCorrecta: 'C',
-        puntos: 2
+        puntos: 2,
+        explicacion: 'Bajo el método PEPS, las primeras unidades compradas son las primeras en venderse contablemente.'
       },
       {
         id: 'p-3',
@@ -62,7 +64,8 @@ const DEFAULT_EXAMENES: ExamenData[] = [
           { inciso: 'D', texto: 'Proveedores Nacionales' }
         ],
         respuestaCorrecta: 'A',
-        puntos: 2
+        puntos: 2,
+        explicacion: 'Se carga a Producción en Proceso y se acredita a Almacén de Materias Primas por la disminución del activo.'
       },
       {
         id: 'p-4',
@@ -75,7 +78,8 @@ const DEFAULT_EXAMENES: ExamenData[] = [
           { inciso: 'D', texto: 'Calcular los sueldos y salarios directos del personal obrero.' }
         ],
         respuestaCorrecta: 'B',
-        puntos: 2
+        puntos: 2,
+        explicacion: 'El prorrateo primario distribuye los cargos indirectos del periodo entre todos los departamentos productivos y de servicio.'
       },
       {
         id: 'p-5',
@@ -88,7 +92,272 @@ const DEFAULT_EXAMENES: ExamenData[] = [
           { inciso: 'D', texto: '$140,000' }
         ],
         respuestaCorrecta: 'C',
-        puntos: 2
+        puntos: 2,
+        explicacion: 'Costo de ventas = Inventario Inicial ($50,000) + Compras ($120,000) - Inventario Final ($40,000) = $130,000.'
+      }
+    ]
+  },
+  {
+    id: 'exam-002',
+    recursoId: 'rec-exam-002',
+    titulo: 'Examen Parcial I: Pensamiento Matemático y Ecuaciones Lineales',
+    descripcion: 'Cuestionario de opción múltiple Google Forms sobre resolución de ecuaciones de primer grado y sistemas 2x2.',
+    semestre: '1°',
+    grupo: '1A',
+    materia: 'PENSAMIENTO MATEMÁTICO',
+    docenteNombre: 'MARCOS MENDOZA',
+    docenteEmail: 'docente.marcos@cecytebc.edu.mx',
+    fechaCreacion: '2026-11-20T11:00:00Z',
+    googleFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScCEC_MATH_1A/viewform',
+    googleSheetUrl: 'https://docs.google.com/spreadsheets/d/1CEC_MATH_SHEET_1A/edit',
+    totalPreguntas: 5,
+    respuestasCount: 0,
+    preguntas: [
+      {
+        id: 'pm-1',
+        numero: 1,
+        texto: '¿Cuál es la solución de la ecuación lineal 3x + 12 = 33?',
+        opciones: [
+          { inciso: 'A', texto: 'x = 5' },
+          { inciso: 'B', texto: 'x = 7' },
+          { inciso: 'C', texto: 'x = 9' },
+          { inciso: 'D', texto: 'x = 11' }
+        ],
+        respuestaCorrecta: 'B',
+        puntos: 2,
+        explicacion: '3x = 33 - 12 => 3x = 21 => x = 7.'
+      },
+      {
+        id: 'pm-2',
+        numero: 2,
+        texto: 'En la ecuación de la recta y = mx + b, la letra "m" representa:',
+        opciones: [
+          { inciso: 'A', texto: 'La ordenada al origen.' },
+          { inciso: 'B', texto: 'El punto de corte con el eje X.' },
+          { inciso: 'C', texto: 'La pendiente o razón de cambio.' },
+          { inciso: 'D', texto: 'El área bajo la curva.' }
+        ],
+        respuestaCorrecta: 'C',
+        puntos: 2,
+        explicacion: 'La pendiente m indica la inclinación y la razón de cambio entre delta y / delta x.'
+      },
+      {
+        id: 'pm-3',
+        numero: 3,
+        texto: 'Si dos rectas tienen exactamente la misma pendiente y distinta ordenada al origen, su sistema de ecuaciones:',
+        opciones: [
+          { inciso: 'A', texto: 'Tiene solución única.' },
+          { inciso: 'B', texto: 'Tiene infinitas soluciones.' },
+          { inciso: 'C', texto: 'No tiene solución (rectas paralelas).' },
+          { inciso: 'D', texto: 'Es perpendicular.' }
+        ],
+        respuestaCorrecta: 'C',
+        puntos: 2,
+        explicacion: 'Dos rectas con igual pendiente y distinta ordenada son paralelas y nunca se intersectan.'
+      },
+      {
+        id: 'pm-4',
+        numero: 4,
+        texto: 'Resuelve el sistema: x + y = 10,  x - y = 4. ¿Cuál es el valor de x?',
+        opciones: [
+          { inciso: 'A', texto: 'x = 6' },
+          { inciso: 'B', texto: 'x = 7' },
+          { inciso: 'C', texto: 'x = 8' },
+          { inciso: 'D', texto: 'x = 3' }
+        ],
+        respuestaCorrecta: 'B',
+        puntos: 2,
+        explicacion: 'Sumando ambas ecuaciones: 2x = 14 => x = 7 (e y = 3).'
+      },
+      {
+        id: 'pm-5',
+        numero: 5,
+        texto: 'El costo de producción de "n" piezas está dado por C(n) = 25n + 500. ¿Cuál es el costo fijo?',
+        opciones: [
+          { inciso: 'A', texto: '$25' },
+          { inciso: 'B', texto: '$500' },
+          { inciso: 'C', texto: '$525' },
+          { inciso: 'D', texto: '$0' }
+        ],
+        respuestaCorrecta: 'B',
+        puntos: 2,
+        explicacion: 'El término independiente $500 representa el costo fijo que no depende de la cantidad producida n.'
+      }
+    ]
+  },
+  {
+    id: 'exam-003',
+    recursoId: 'rec-exam-003',
+    titulo: 'Evaluación Parcial: Ensayo Argumentativo y Comprensión Crítica',
+    descripcion: 'Examen de opción múltiple con Google Forms sobre estructura discursiva, tesis y conectores argumentativos.',
+    semestre: '3°',
+    grupo: '3BPGA',
+    materia: 'LENGUA Y COMUNICACIÓN',
+    docenteNombre: 'MARIANA GÓMEZ',
+    docenteEmail: 'profesora.mariana@cecytebc.edu.mx',
+    fechaCreacion: '2026-11-20T12:00:00Z',
+    googleFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScCEC_LENGUA_3B/viewform',
+    googleSheetUrl: 'https://docs.google.com/spreadsheets/d/1CEC_LENGUA_SHEET_3B/edit',
+    totalPreguntas: 5,
+    respuestasCount: 0,
+    preguntas: [
+      {
+        id: 'lyc-1',
+        numero: 1,
+        texto: '¿Cuál es la función primordial de la tesis en un texto argumentativo?',
+        opciones: [
+          { inciso: 'A', texto: 'Presentar un resumen cronológico de hechos sin emitir opiniones.' },
+          { inciso: 'B', texto: 'Exponer la postura o afirmación central que el autor defenderá con argumentos.' },
+          { inciso: 'C', texto: 'Proporcionar el listado de referencias bibliográficas en formato APA.' },
+          { inciso: 'D', texto: 'Definir el glosario de términos técnicos.' }
+        ],
+        respuestaCorrecta: 'B',
+        puntos: 2,
+        explicacion: 'La tesis es la proposición central que guía todo el ensayo y se sustenta con evidencias.'
+      },
+      {
+        id: 'lyc-2',
+        numero: 2,
+        texto: '¿Cuál de los siguientes conectores tiene una función de contraste u oposición?',
+        opciones: [
+          { inciso: 'A', texto: 'Por consiguiente' },
+          { inciso: 'B', texto: 'Asimismo' },
+          { inciso: 'C', texto: 'No obstante' },
+          { inciso: 'D', texto: 'Además' }
+        ],
+        respuestaCorrecta: 'C',
+        puntos: 2,
+        explicacion: '"No obstante" introduce una objeción o contraste respecto a la idea anterior.'
+      },
+      {
+        id: 'lyc-3',
+        numero: 3,
+        texto: 'El argumento de autoridad se caracteriza por:',
+        opciones: [
+          { inciso: 'A', texto: 'Apelar a los sentimientos o emociones del lector.' },
+          { inciso: 'B', texto: 'Citar testimonios de expertos, investigadores o instituciones reconocidas.' },
+          { inciso: 'C', texto: 'Basarse en la opinión de la mayoría popular.' },
+          { inciso: 'D', texto: 'Descalificar personalmente al oponente.' }
+        ],
+        respuestaCorrecta: 'B',
+        puntos: 2,
+        explicacion: 'El argumento de autoridad se fundamenta en el prestigio o saber de un especialista.'
+      },
+      {
+        id: 'lyc-4',
+        numero: 4,
+        texto: 'En la conclusión de un ensayo argumentativo, se debe evitar:',
+        opciones: [
+          { inciso: 'A', texto: 'Reiterar la postura defendida en la tesis.' },
+          { inciso: 'B', texto: 'Introducir argumentos completamente nuevos que no fueron analizados en el desarrollo.' },
+          { inciso: 'C', texto: 'Sintetizar las ideas principales.' },
+          { inciso: 'D', texto: 'Formular una reflexión final o llamado a la acción.' }
+        ],
+        respuestaCorrecta: 'B',
+        puntos: 2,
+        explicacion: 'La conclusión debe cerrar y sintetizar; no debe incorporar temas o argumentos no discutidos previamente.'
+      },
+      {
+        id: 'lyc-5',
+        numero: 5,
+        texto: 'La falacia ad hominem consiste en:',
+        opciones: [
+          { inciso: 'A', texto: 'Atacar a la persona que defiende un argumento en lugar de refutar sus razones.' },
+          { inciso: 'B', texto: 'Generalizar a partir de una muestra insuficiente.' },
+          { inciso: 'C', texto: 'Establecer una falsa relación de causa y efecto.' },
+          { inciso: 'D', texto: 'Presentar dos alternativas como las únicas posibles.' }
+        ],
+        respuestaCorrecta: 'A',
+        puntos: 2,
+        explicacion: 'Ad hominem desvía la atención atacando al individuo y no el argumento en sí.'
+      }
+    ]
+  },
+  {
+    id: 'exam-004',
+    recursoId: 'rec-exam-004',
+    titulo: 'Examen Institucional: Cultura Digital y Seguridad en la Red',
+    descripcion: 'Evaluación general para todos los semestres y grupos sobre huella digital, ciberseguridad y uso ético de la IA.',
+    semestre: 'TODOS',
+    grupo: 'TODOS',
+    materia: 'CULTURA DIGITAL',
+    docenteNombre: 'MARCOS MENDOZA',
+    docenteEmail: 'docente.marcos@cecytebc.edu.mx',
+    fechaCreacion: '2026-11-20T13:00:00Z',
+    googleFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScCEC_DIGITAL_TODOS/viewform',
+    googleSheetUrl: 'https://docs.google.com/spreadsheets/d/1CEC_DIGITAL_SHEET/edit',
+    totalPreguntas: 5,
+    respuestasCount: 0,
+    preguntas: [
+      {
+        id: 'cd-1',
+        numero: 1,
+        texto: '¿Qué es la autenticación de dos factores (2FA)?',
+        opciones: [
+          { inciso: 'A', texto: 'Tener dos contraseñas iguales en diferentes cuentas.' },
+          { inciso: 'B', texto: 'Un método de seguridad que requiere dos formas distintas de verificación para acceder a una cuenta.' },
+          { inciso: 'C', texto: 'Un antivirus que revisa el disco dos veces al día.' },
+          { inciso: 'D', texto: 'Conectarse a dos redes Wi-Fi al mismo tiempo.' }
+        ],
+        respuestaCorrecta: 'B',
+        puntos: 2,
+        explicacion: 'El 2FA combina algo que sabes (contraseña) con algo que tienes (código SMS/app autenticadora).'
+      },
+      {
+        id: 'cd-2',
+        numero: 2,
+        texto: 'El ataque de "Phishing" consiste en:',
+        opciones: [
+          { inciso: 'A', texto: 'Robar hardware físico del laboratorio escolar.' },
+          { inciso: 'B', texto: 'Suplantar la identidad de una entidad legítima para engañar al usuario y robar sus credenciales.' },
+          { inciso: 'C', texto: 'Saturar una página web con visitas automatizadas.' },
+          { inciso: 'D', texto: 'Instalar programas sin licencia comercial.' }
+        ],
+        respuestaCorrecta: 'B',
+        puntos: 2,
+        explicacion: 'El phishing engaña al usuario mediante correos o páginas falsas para obtener contraseñas bancarias o institucionales.'
+      },
+      {
+        id: 'cd-3',
+        numero: 3,
+        texto: 'La huella digital activa de un usuario en internet se compone de:',
+        opciones: [
+          { inciso: 'A', texto: 'La dirección IP asignada por el proveedor exclusivamente.' },
+          { inciso: 'B', texto: 'La información y publicaciones que el usuario comparte deliberadamente en la red.' },
+          { inciso: 'C', texto: 'Las cookies que se guardan en modo incógnito.' },
+          { inciso: 'D', texto: 'El número de serie de su tarjeta madre.' }
+        ],
+        respuestaCorrecta: 'B',
+        puntos: 2,
+        explicacion: 'La huella digital activa son los datos y contenidos que publicamos o enviamos voluntariamente.'
+      },
+      {
+        id: 'cd-4',
+        numero: 4,
+        texto: 'Al utilizar herramientas de Inteligencia Artificial para trabajos académicos, la práctica ética consiste en:',
+        opciones: [
+          { inciso: 'A', texto: 'Copiar y pegar textualmente el texto generado presentándolo como propio.' },
+          { inciso: 'B', texto: 'Usarla como apoyo para lluvia de ideas y análisis crítico, citando su uso debidamente y verificando las fuentes.' },
+          { inciso: 'C', texto: 'Ocultar su empleo mediante parafraseo mecánico.' },
+          { inciso: 'D', texto: 'Prohibir cualquier consulta tecnológica.' }
+        ],
+        respuestaCorrecta: 'B',
+        puntos: 2,
+        explicacion: 'La integridad académica exige verificar la veracidad de la información y transparentar el apoyo de herramientas de IA.'
+      },
+      {
+        id: 'cd-5',
+        numero: 5,
+        texto: '¿Qué protocolo de red garantiza que la comunicación entre tu navegador y el servidor escolar viaja cifrada?',
+        opciones: [
+          { inciso: 'A', texto: 'HTTP' },
+          { inciso: 'B', texto: 'FTP' },
+          { inciso: 'C', texto: 'HTTPS (con TLS/SSL)' },
+          { inciso: 'D', texto: 'Telnet' }
+        ],
+        respuestaCorrecta: 'C',
+        puntos: 2,
+        explicacion: 'HTTPS encripta el canal de comunicación protegiendo datos sensibles contra intercepciones.'
       }
     ]
   }
