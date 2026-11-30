@@ -5,7 +5,8 @@ import confetti from 'canvas-confetti';
 import { 
   FileSpreadsheet, CheckCircle2, AlertCircle, X, Check, 
   ExternalLink, Clock, ArrowRight, ShieldCheck, User, RefreshCw, 
-  Award, Sparkles, BookOpen, ChevronRight, HelpCircle, FileText
+  Award, Sparkles, BookOpen, ChevronRight, HelpCircle, FileText,
+  KeyRound, Eye, EyeOff
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { ExamenData, PreguntaExamen } from '@/lib/recursos';
@@ -44,10 +45,12 @@ interface TakeExamModalProps {
   onClose: () => void;
   onCompleted?: (resultado: any) => void;
   onFinished?: () => void;
+  onOpenSheet?: () => void;
   examenTitulo?: string;
   semestre?: string;
   grupo?: string;
   materia?: string;
+  isReviewMode?: boolean;
 }
 
 export default function TakeExamModal({
@@ -56,16 +59,22 @@ export default function TakeExamModal({
   onClose,
   onCompleted,
   onFinished,
+  onOpenSheet,
   examenTitulo,
   semestre: defaultSemestre,
   grupo: defaultGrupo,
-  materia: defaultMateria
+  materia: defaultMateria,
+  isReviewMode = false
 }: TakeExamModalProps) {
   const { user } = useAuth();
+
+  const isStaff = user?.role === 'docente' || user?.role === 'administrador' || user?.isSuperAdmin || user?.email === 'admin@admin.com';
+  const canReview = isReviewMode || isStaff;
 
   const [loading, setLoading] = useState(true);
   const [exam, setExam] = useState<ExamenData | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
+  const [showKeys, setShowKeys] = useState(canReview);
   
   // Student Information (Google Form fields)
   const [matricula, setMatricula] = useState('');
@@ -82,7 +91,7 @@ export default function TakeExamModal({
   const [resultado, setResultado] = useState<ResultadoExamenCompleto | null>(null);
   const [showingScoreBreakdown, setShowingScoreBreakdown] = useState(true);
 
-  // Load Exam (Strictly WITHOUT correct answers)
+  // Load Exam (Con clave si es maestro/admin en revisión, sin clave para alumnos)
   useEffect(() => {
     if (!isOpen || !examenId) {
       setExam(null);
@@ -90,6 +99,8 @@ export default function TakeExamModal({
       setRespuestas({});
       return;
     }
+
+    setShowKeys(canReview);
 
     // Pre-fill student info if logged in
     if (user) {
@@ -103,8 +114,8 @@ export default function TakeExamModal({
       setLoading(true);
       setErrorMessage('');
       try {
-        // includeClave=false: El alumno no recibe la clave de respuestas antes de enviar
-        const res = await fetch(`/api/examenes?id=${encodeURIComponent(examenId)}&includeClave=false`);
+        // includeClave: true solo si es docente o administrador para su revisión
+        const res = await fetch(`/api/examenes?id=${encodeURIComponent(examenId)}&includeClave=${canReview ? 'true' : 'false'}`);
         const data = await res.json();
         if (!data.success || !data.examen) {
           throw new Error(data.error || 'No se pudo cargar el examen.');
@@ -120,7 +131,7 @@ export default function TakeExamModal({
     };
 
     fetchExam();
-  }, [isOpen, examenId, user]);
+  }, [isOpen, examenId, user, canReview]);
 
   if (!isOpen) return null;
 
@@ -303,6 +314,17 @@ export default function TakeExamModal({
                       <span>{showingScoreBreakdown ? 'Ocultar desglose' : 'Ver puntuación detallada'}</span>
                     </button>
 
+                    {onOpenSheet && isStaff && (
+                      <button
+                        type="button"
+                        onClick={onOpenSheet}
+                        className="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition-colors flex items-center space-x-1.5 cursor-pointer"
+                      >
+                        <FileSpreadsheet size={15} />
+                        <span>Ver Hoja Google Sheets</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={onClose}
@@ -478,9 +500,62 @@ export default function TakeExamModal({
               </div>
             ) : (
               /* ======================================================== */
-              /* FORMULARIO DE CONTESTACIÓN (VISTA GOOGLE FORMS SIN CLAVE) */
+              /* FORMULARIO DE CONTESTACIÓN (VISTA GOOGLE FORMS) */
               /* ======================================================== */
               <>
+                {/* Banner de Revisión para Docente y Dirección */}
+                {canReview && (
+                  <div className="p-4 rounded-xl bg-gradient-to-r from-purple-800 via-indigo-800 to-purple-900 text-white border border-purple-400/40 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 rounded-xl bg-amber-400 text-black flex items-center justify-center font-black shadow shrink-0">
+                        <ShieldCheck size={22} />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] bg-amber-400/20 text-amber-300 font-extrabold uppercase px-2 py-0.2 rounded border border-amber-400/40">
+                            Modo Revisión: Docente y Administrador
+                          </span>
+                          <span className="text-[10px] text-purple-200">Google Forms Oficial</span>
+                        </div>
+                        <h4 className="text-xs sm:text-sm font-bold text-white mt-0.5">
+                          {showKeys ? 'Visualizando con Claves Oficiales y Puntuación' : 'Modo Prueba de Alumno (Claves Ocultas)'}
+                        </h4>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => setShowKeys(!showKeys)}
+                        className="px-3.5 py-2 rounded-lg bg-white/20 hover:bg-white/30 text-white font-bold text-xs transition-colors cursor-pointer flex items-center space-x-1.5"
+                      >
+                        {showKeys ? (
+                          <>
+                            <EyeOff size={14} />
+                            <span>Ocultar Claves (Vista Alumno)</span>
+                          </>
+                        ) : (
+                          <>
+                            <KeyRound size={14} />
+                            <span>Mostrar Claves de Respuestas</span>
+                          </>
+                        )}
+                      </button>
+
+                      {onOpenSheet && (
+                        <button
+                          type="button"
+                          onClick={onOpenSheet}
+                          className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition-colors flex items-center space-x-1.5 cursor-pointer"
+                        >
+                          <FileSpreadsheet size={14} />
+                          <span>Hoja Google Sheets</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {/* 1. Tarjeta de Encabezado de Google Forms */}
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden border-t-8 border-t-[#673ab7] p-5 sm:p-7 space-y-3">
                   <div>
@@ -578,7 +653,7 @@ export default function TakeExamModal({
                   </div>
                 </div>
 
-                {/* 3. Tarjetas Individuales de Preguntas de Google Forms (Sin Clave) */}
+                {/* 3. Tarjetas Individuales de Preguntas de Google Forms */}
                 {exam.preguntas.map((q, idx) => {
                   const selectedOpt = respuestas[q.id];
                   const isFocused = focusedQuestionId === q.id;
@@ -593,55 +668,93 @@ export default function TakeExamModal({
                           : 'hover:border-gray-300'
                       }`}
                     >
-                      {/* Título de la Pregunta */}
-                      <div className="flex items-start justify-between gap-2">
+                      {/* Título de la Pregunta y Badge de Clave en Modo Revisión */}
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                         <h3 className="text-sm sm:text-base font-normal text-gray-900 leading-snug">
                           <span className="font-medium mr-1.5">{idx + 1}.</span>
                           <span>{q.texto}</span>
                           <span className="text-red-600 ml-1 font-bold">*</span>
                         </h3>
-                        <span className="text-[11px] font-mono text-gray-400 shrink-0">
-                          1 punto
-                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {showKeys && q.respuestaCorrecta && (
+                            <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1">
+                              <Check size={13} className="text-emerald-700" />
+                              <span>Clave: {q.respuestaCorrecta}</span>
+                            </span>
+                          )}
+                          <span className="text-[11px] font-mono text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
+                            {q.puntos || 1} {q.puntos === 1 ? 'punto' : 'puntos'}
+                          </span>
+                        </div>
                       </div>
 
                       {/* Opciones con Radio Buttons Idénticos a Google Forms */}
                       <div className="space-y-2.5 pt-1">
                         {q.opciones.map((opt) => {
                           const isSelected = selectedOpt === opt.inciso;
+                          const isCorrectKey = showKeys && q.respuestaCorrecta === opt.inciso;
+
+                          let optionStyles = 'hover:bg-gray-50 border border-transparent';
+                          if (isSelected) {
+                            optionStyles = 'bg-purple-50/60 border border-purple-200';
+                          }
+                          if (isCorrectKey) {
+                            optionStyles = 'bg-emerald-50/80 border border-emerald-300 text-emerald-950 font-medium';
+                          }
+
                           return (
                             <label
                               key={opt.inciso}
                               onClick={() => handleSelectOption(q.id, opt.inciso)}
-                              className={`flex items-center space-x-3 p-2 rounded-lg cursor-pointer transition-colors ${
-                                isSelected ? 'bg-purple-50/60' : 'hover:bg-gray-50'
-                              }`}
+                              className={`flex items-center space-x-3 p-2.5 rounded-lg cursor-pointer transition-colors ${optionStyles}`}
                             >
                               {/* Círculo Radio Button de Google Forms */}
                               <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
-                                isSelected 
+                                isCorrectKey
+                                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                                  : isSelected 
                                   ? 'border-[#673ab7]' 
                                   : 'border-gray-500'
                               }`}>
-                                {isSelected && (
+                                {isCorrectKey ? (
+                                  <Check size={12} className="text-white" />
+                                ) : isSelected ? (
                                   <div className="w-2.5 h-2.5 rounded-full bg-[#673ab7]" />
-                                )}
+                                ) : null}
                               </div>
 
-                              <span className="text-xs sm:text-sm text-gray-800 select-none">
-                                <span className="font-semibold text-gray-700 mr-1.5">{opt.inciso})</span>
+                              <span className="text-xs sm:text-sm text-gray-800 select-none flex-1">
+                                <span className={`mr-1.5 ${isCorrectKey ? 'font-bold text-emerald-800' : 'font-semibold text-gray-700'}`}>
+                                  {opt.inciso})
+                                </span>
                                 {opt.texto}
                               </span>
+
+                              {isCorrectKey && (
+                                <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider bg-emerald-100/80 px-2 py-0.5 rounded">
+                                  Respuesta Correcta ✓
+                                </span>
+                              )}
                             </label>
                           );
                         })}
                       </div>
 
-                      {/* Indicador de reactivo respondido */}
+                      {/* Explicación en Modo Revisión */}
+                      {showKeys && q.explicacion && (
+                        <div className="mt-2 p-3 rounded-lg bg-emerald-50/60 border border-emerald-200 text-xs text-emerald-900 space-y-0.5">
+                          <span className="font-bold flex items-center gap-1 text-emerald-800">
+                            💡 Justificación / Retroalimentación:
+                          </span>
+                          <p className="text-[11px] text-emerald-800 leading-relaxed">{q.explicacion}</p>
+                        </div>
+                      )}
+
+                      {/* Indicador de reactivo respondido en modo prueba */}
                       {selectedOpt && (
                         <div className="pt-1 flex justify-end">
                           <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
-                            <Check size={12} /> Respondida ({selectedOpt})
+                            <Check size={12} /> Marcada ({selectedOpt})
                           </span>
                         </div>
                       )}

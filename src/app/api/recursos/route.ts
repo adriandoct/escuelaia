@@ -238,6 +238,25 @@ const DEFAULT_RECURSOS: RecursoEducativo[] = [
     googleSheetUrl: 'https://docs.google.com/spreadsheets/d/1CEC_DIGITAL_SHEET/edit',
     fechaCreacion: '2026-11-20T13:00:00Z',
     vistas: 25
+  },
+  {
+    id: 'rec-exam-005',
+    examenId: 'exam-005',
+    titulo: '📝 Examen Parcial: Pensamiento Matemático III - Funciones y Geometría Analítica',
+    descripcion: 'Evaluación oficial de opción múltiple Google Forms sobre funciones algebraicas, ecuaciones de la recta, parábola y cónicas para 3° Semestre Grupo 3APGA. 5 preguntas autocalificables.',
+    tipo: 'examen',
+    semestre: '3°',
+    grupo: '3APGA',
+    materia: 'PENSAMIENTO MATEMÁTICO',
+    autorNombre: 'JOSÉ ALFREDO RUÍZ CUEVAS',
+    autorEmail: 'jose.ruiz@cecytebc.edu.mx',
+    autorRol: 'docente',
+    estado: 'aprobado',
+    totalPreguntas: 5,
+    googleFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSc_PENSAMIENTO_MAT_3APGA/viewform',
+    googleSheetUrl: 'https://docs.google.com/spreadsheets/d/1_SHEET_PENSAMIENTO_MAT_3APGA/edit',
+    fechaCreacion: '2026-11-20T14:00:00Z',
+    vistas: 18
   }
 ];
 

@@ -80,10 +80,13 @@ export default function RecursosPage() {
   const [selectedPdfResource, setSelectedPdfResource] = useState<RecursoEducativo | null>(null);
   const [selectedVideoResource, setSelectedVideoResource] = useState<RecursoEducativo | null>(null);
   const [selectedExamToTake, setSelectedExamToTake] = useState<RecursoEducativo | null>(null);
+  const [selectedExamReviewMode, setSelectedExamReviewMode] = useState<boolean>(false);
   const [selectedExamResults, setSelectedExamResults] = useState<{ id: string; titulo: string } | null>(null);
   const [rejectingResource, setRejectingResource] = useState<RecursoEducativo | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [isProcessingAction, setIsProcessingAction] = useState(false);
+
+  const normalizeText = (s: string) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
   // Auto pre-filter if logged user is student or URL params are present
   useEffect(() => {
@@ -112,18 +115,60 @@ export default function RecursosPage() {
     }
   }, [user]);
 
-  // Load resources from server with fallback to localStorage
+  // Load resources from server with fallback and merging of local custom exams
   const loadRecursos = async () => {
     try {
       const res = await fetch('/api/recursos');
       const data = await res.json();
+      let combined: RecursoEducativo[] = [];
+
       if (data && data.success && Array.isArray(data.recursos)) {
-        setRecursos(data.recursos);
-        saveCachedRecursos(data.recursos);
+        combined = [...data.recursos];
       } else {
-        const cached = getCachedRecursos();
-        if (cached.length > 0) setRecursos(cached);
+        combined = getCachedRecursos();
       }
+
+      // Combinar con cualquier examen creado localmente en el navegador para persistencia total en Vercel
+      if (typeof window !== 'undefined') {
+        try {
+          const rawLocalExams = localStorage.getItem('dojoia_custom_examenes');
+          if (rawLocalExams) {
+            const localExams = JSON.parse(rawLocalExams);
+            if (Array.isArray(localExams)) {
+              localExams.forEach((e: any) => {
+                const recId = e.recursoId || `rec-${e.id}`;
+                const exists = combined.some(r => r.id === recId || r.examenId === e.id);
+                if (!exists) {
+                  combined.unshift({
+                    id: recId,
+                    examenId: e.id,
+                    titulo: `📝 ${e.titulo.replace(/^📝\s*/, '')}`,
+                    descripcion: e.descripcion || 'Examen de opción múltiple Google Forms autocalificable.',
+                    tipo: 'examen',
+                    semestre: e.semestre,
+                    grupo: e.grupo,
+                    materia: e.materia,
+                    autorNombre: e.docenteNombre,
+                    autorEmail: e.docenteEmail,
+                    autorRol: 'docente',
+                    estado: 'aprobado',
+                    totalPreguntas: e.totalPreguntas || e.preguntas?.length || 5,
+                    googleFormUrl: e.googleFormUrl,
+                    googleSheetUrl: e.googleSheetUrl,
+                    fechaCreacion: e.fechaCreacion || new Date().toISOString(),
+                    vistas: 0
+                  });
+                }
+              });
+            }
+          }
+        } catch (err) {
+          console.warn('Error combinando exámenes locales:', err);
+        }
+      }
+
+      setRecursos(combined);
+      saveCachedRecursos(combined);
     } catch (e) {
       console.warn('Cargando recursos locales:', e);
       const cached = getCachedRecursos();
@@ -237,10 +282,14 @@ export default function RecursosPage() {
 
     if (r.tipo === 'examen') {
       if (isAlumnoOrTutor) {
+        setSelectedExamReviewMode(false);
         setSelectedExamToTake(r);
       } else if (canUpload || isAdminOrSuper) {
-        setSelectedExamResults({ id: r.examenId || r.id, titulo: r.titulo });
+        // Docente o Administrador: al dar clic en la tarjeta se abre la revisión completa en Google Forms con claves y puntos
+        setSelectedExamReviewMode(true);
+        setSelectedExamToTake(r);
       } else {
+        setSelectedExamReviewMode(false);
         setSelectedExamToTake(r);
       }
       return;
@@ -251,6 +300,16 @@ export default function RecursosPage() {
     } else {
       setSelectedVideoResource(r);
     }
+  };
+
+  const handleOpenExamForReview = (r: RecursoEducativo) => {
+    setSelectedExamReviewMode(true);
+    setSelectedExamToTake(r);
+  };
+
+  const handleOpenExamForStudent = (r: RecursoEducativo) => {
+    setSelectedExamReviewMode(false);
+    setSelectedExamToTake(r);
   };
 
   // Available groups dynamically computed
@@ -274,17 +333,48 @@ export default function RecursosPage() {
     return recursos.filter(r => r.autorEmail.toLowerCase() === user.email.toLowerCase()).length;
   }, [recursos, user]);
 
+  const tabApprovedCount = useMemo(() => {
+    if (isDocente && user) {
+      const uEmail = normalizeText(user.email || '');
+      const uName = normalizeText(user.name || '');
+      return recursos.filter(r => {
+        if (r.estado !== 'aprobado') return false;
+        const rEmail = normalizeText(r.autorEmail || (r as any).docenteEmail || '');
+        const rName = normalizeText(r.autorNombre || (r as any).docenteNombre || '');
+        return (uEmail && (rEmail === uEmail || rEmail.includes(uEmail) || uEmail.includes(rEmail))) ||
+               (uName && (rName === uName || uName.includes(rName) || rName.includes(uName)));
+      }).length;
+    }
+    return recursos.filter(r => r.estado === 'aprobado').length;
+  }, [recursos, isDocente, user]);
+
+  const tabExamenesCount = useMemo(() => {
+    if (isDocente && user) {
+      const uEmail = normalizeText(user.email || '');
+      const uName = normalizeText(user.name || '');
+      return recursos.filter(r => {
+        if (r.tipo !== 'examen') return false;
+        const rEmail = normalizeText(r.autorEmail || (r as any).docenteEmail || '');
+        const rName = normalizeText(r.autorNombre || (r as any).docenteNombre || '');
+        return (uEmail && (rEmail === uEmail || rEmail.includes(uEmail) || uEmail.includes(rEmail))) ||
+               (uName && (rName === uName || uName.includes(rName) || rName.includes(uName)));
+      }).length;
+    }
+    return recursos.filter(r => r.tipo === 'examen').length;
+  }, [recursos, isDocente, user]);
+
   // Available docentes dynamically computed with counts
   const availableDocentes: [string, number][] = useMemo(() => {
     // Si el usuario es un Docente logeado, la lista de maestros SOLO contiene al maestro logeado
     if (isDocente && user) {
-      const uEmail = (user.email || '').toLowerCase().trim();
-      const uName = (user.name || '').toLowerCase().trim();
+      const uEmail = normalizeText(user.email || '');
+      const uName = normalizeText(user.name || '');
 
       const myResourcesCount = recursos.filter(r => {
-        const rEmail = (r.autorEmail || '').toLowerCase().trim();
-        const rName = (r.autorNombre || '').toLowerCase().trim();
-        return (uEmail && rEmail === uEmail) || (uName && (rName === uName || uName.includes(rName) || rName.includes(uName)));
+        const rEmail = normalizeText(r.autorEmail || (r as any).docenteEmail || '');
+        const rName = normalizeText(r.autorNombre || (r as any).docenteNombre || '');
+        return (uEmail && (rEmail === uEmail || rEmail.includes(uEmail) || uEmail.includes(rEmail))) ||
+               (uName && (rName === uName || uName.includes(rName) || rName.includes(uName)));
       }).length;
 
       return [[user.name || 'Mi Perfil Docente', myResourcesCount] as [string, number]];
@@ -308,14 +398,17 @@ export default function RecursosPage() {
     const counts: Record<string, number> = {};
     recursos.forEach(r => {
       if (isDocente && user) {
-        const uEmail = (user.email || '').toLowerCase().trim();
-        const uName = (user.name || '').toLowerCase().trim();
-        const rEmail = (r.autorEmail || '').toLowerCase().trim();
-        const rName = (r.autorNombre || '').toLowerCase().trim();
-        const isMine = (uEmail && rEmail === uEmail) || (uName && (rName === uName || uName.includes(rName) || rName.includes(uName)));
+        const uEmail = normalizeText(user.email || '');
+        const uName = normalizeText(user.name || '');
+        const rEmail = normalizeText(r.autorEmail || (r as any).docenteEmail || '');
+        const rName = normalizeText(r.autorNombre || (r as any).docenteNombre || '');
+        const isMine = (uEmail && (rEmail === uEmail || rEmail.includes(uEmail) || uEmail.includes(rEmail))) ||
+                       (uName && (rName === uName || uName.includes(rName) || rName.includes(uName)));
         if (!isMine) return;
       } else if (docenteFilter !== 'all') {
-        if ((r.autorNombre || '').toLowerCase().trim() !== docenteFilter.toLowerCase().trim()) return;
+        const normDocFilter = normalizeText(docenteFilter);
+        const normAuthor = normalizeText(r.autorNombre || (r as any).docenteNombre || '');
+        if (normAuthor !== normDocFilter && !normAuthor.includes(normDocFilter) && !normDocFilter.includes(normAuthor)) return false;
       }
 
       if (r.estado === 'aprobado' || isAdminOrSuper || isDocente) {
@@ -343,17 +436,13 @@ export default function RecursosPage() {
     return recursos.filter(r => {
       // Regla estricta: Si el usuario es un Docente logeado, SOLO ve sus propios videos y recursos (salvo si entra a CINECLUB)
       if (isDocente && user && activeTab !== 'cineclub') {
-        const uEmail = (user.email || '').toLowerCase().trim();
-        const uName = (user.name || '').toLowerCase().trim();
-        const rEmail = (r.autorEmail || '').toLowerCase().trim();
-        const rName = (r.autorNombre || '').toLowerCase().trim();
+        const uEmail = normalizeText(user.email || '');
+        const uName = normalizeText(user.name || '');
+        const rEmail = normalizeText(r.autorEmail || (r as any).docenteEmail || '');
+        const rName = normalizeText(r.autorNombre || (r as any).docenteNombre || '');
 
-        const matchEmail = uEmail && rEmail === uEmail;
-        const matchName = uName && (
-          rName === uName || 
-          uName.includes(rName) || 
-          rName.includes(uName)
-        );
+        const matchEmail = Boolean(uEmail && (rEmail === uEmail || rEmail.includes(uEmail) || uEmail.includes(rEmail)));
+        const matchName = Boolean(uName && (rName === uName || uName.includes(rName) || rName.includes(uName)));
 
         if (!matchEmail && !matchName) return false;
       }
@@ -367,8 +456,14 @@ export default function RecursosPage() {
       } else if (activeTab === 'validacion') {
         if (r.estado !== 'pendiente') return false;
       } else if (activeTab === 'mis_recursos') {
-        if (!user?.email) return false;
-        if (r.autorEmail.toLowerCase() !== user.email.toLowerCase()) return false;
+        if (!user?.email && !user?.name) return false;
+        const uEmail = normalizeText(user.email || '');
+        const uName = normalizeText(user.name || '');
+        const rEmail = normalizeText(r.autorEmail || (r as any).docenteEmail || '');
+        const rName = normalizeText(r.autorNombre || (r as any).docenteNombre || '');
+        const matchEmail = Boolean(uEmail && (rEmail === uEmail || rEmail.includes(uEmail) || uEmail.includes(rEmail)));
+        const matchName = Boolean(uName && (rName === uName || uName.includes(rName) || rName.includes(uName)));
+        if (!matchEmail && !matchName) return false;
       } else if (activeTab === 'explorar') {
         // Alumnos solo ven aprobados. Docente ve todos sus propios recursos. Admin ve todo.
         if (!isDocente && !isAdminOrSuper && r.estado !== 'aprobado') return false;
@@ -376,7 +471,9 @@ export default function RecursosPage() {
 
       // Docente filter (Repositorio por Docente)
       if (docenteFilter !== 'all' && !isDocente) {
-        if (r.autorNombre.toLowerCase().trim() !== docenteFilter.toLowerCase().trim()) return false;
+        const normDocFilter = normalizeText(docenteFilter);
+        const normAuthor = normalizeText(r.autorNombre || (r as any).docenteNombre || '');
+        if (normAuthor !== normDocFilter && !normAuthor.includes(normDocFilter) && !normDocFilter.includes(normAuthor)) return false;
       }
 
       // Tipo filter
@@ -391,7 +488,9 @@ export default function RecursosPage() {
 
       // Grupo filter
       if (grupoFilter !== 'all') {
-        if (r.grupo !== 'TODOS' && r.materia !== 'CINECLUB' && r.grupo !== grupoFilter) return false;
+        const normGrupoFilter = grupoFilter.trim().toUpperCase();
+        const normResourceGrupo = (r.grupo || '').trim().toUpperCase();
+        if (r.grupo !== 'TODOS' && r.materia !== 'CINECLUB' && normResourceGrupo !== normGrupoFilter) return false;
       }
 
       // Materia filter
@@ -401,18 +500,18 @@ export default function RecursosPage() {
 
       // Search query
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const matchTitle = r.titulo.toLowerCase().includes(q);
-        const matchDesc = (r.descripcion || '').toLowerCase().includes(q);
-        const matchMateria = r.materia.toLowerCase().includes(q);
-        const matchAutor = r.autorNombre.toLowerCase().includes(q);
-        const matchGrupo = (r.grupo || '').toLowerCase().includes(q);
+        const q = normalizeText(searchQuery);
+        const matchTitle = normalizeText(r.titulo).includes(q);
+        const matchDesc = normalizeText(r.descripcion || '').includes(q);
+        const matchMateria = normalizeText(r.materia).includes(q);
+        const matchAutor = normalizeText(r.autorNombre || (r as any).docenteNombre || '').includes(q);
+        const matchGrupo = normalizeText(r.grupo || '').includes(q);
         if (!matchTitle && !matchDesc && !matchMateria && !matchAutor && !matchGrupo) return false;
       }
 
       return true;
     });
-  }, [recursos, activeTab, tipoFilter, semestreFilter, grupoFilter, materiaFilter, docenteFilter, searchQuery, isAdminOrSuper, user]);
+  }, [recursos, activeTab, tipoFilter, semestreFilter, grupoFilter, materiaFilter, docenteFilter, searchQuery, isAdminOrSuper, isDocente, user]);
 
   // Grouped resources by teacher AND then by materia
   const resourcesGroupedByDocente = useMemo(() => {
@@ -632,61 +731,72 @@ export default function RecursosPage() {
             )}
 
             {/* User Action Buttons */}
-            <div className="flex items-center justify-between gap-2">
-              <button
-                onClick={() => handleOpenResource(rec)}
-                className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center justify-center space-x-1.5 ${
-                  isCineclub
-                    ? 'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white shadow-md shadow-purple-600/30 font-black'
-                    : isExamen
-                    ? isAlumnoOrTutor
-                      ? 'bg-[#673ab7] hover:bg-[#5b32a3] text-white shadow-md shadow-purple-600/30 font-bold'
-                      : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40'
-                    : isPdf
-                    ? 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40'
-                    : 'bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40'
-                }`}
-              >
-                {isCineclub ? (
-                  <>
-                    <Film size={14} />
-                    <span>🎬 Ver Película en Drive</span>
-                    <ExternalLink size={12} className="opacity-80" />
-                  </>
-                ) : isExamen ? (
-                  isAlumnoOrTutor ? (
-                    <>
-                      <FileSpreadsheet size={14} />
-                      <span>📝 Contestar en Google Forms</span>
-                    </>
-                  ) : (
-                    <>
-                      <FileSpreadsheet size={14} />
-                      <span>📊 Google Sheets (Resultados)</span>
-                    </>
-                  )
-                ) : isPdf ? (
-                  <>
-                    <FileText size={14} />
-                    <span>Abrir Guía PDF</span>
-                  </>
-                ) : (
-                  <>
-                    <YouTubeIcon size={14} />
-                    <span>Ver Video</span>
-                  </>
-                )}
-              </button>
-
-              {/* Botón extra para Docente / Admin: Probar examen como alumno en Google Forms */}
-              {isExamen && (canUpload || isAdminOrSuper) && (
+            <div className="flex items-center justify-between gap-1.5 flex-wrap">
+              {isCineclub ? (
                 <button
-                  onClick={() => setSelectedExamToTake(rec)}
-                  className="py-2 px-2.5 rounded-xl font-bold text-xs bg-[#673ab7]/20 hover:bg-[#673ab7]/40 text-purple-300 border border-purple-500/40 transition-all cursor-pointer flex items-center space-x-1 shrink-0"
-                  title="Ver y contestar en Google Forms (vista alumno con autocalificación)"
+                  onClick={() => handleOpenResource(rec)}
+                  className="flex-1 py-2 px-3 rounded-xl font-bold text-xs bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white shadow-md shadow-purple-600/30 font-black transition-all cursor-pointer flex items-center justify-center space-x-1.5"
                 >
-                  <Eye size={13} />
-                  <span>Ver Form</span>
+                  <Film size={14} />
+                  <span>🎬 Ver Película en Drive</span>
+                  <ExternalLink size={12} className="opacity-80" />
+                </button>
+              ) : isExamen ? (
+                canUpload || isAdminOrSuper ? (
+                  /* Vista Maestro y Administrador: Revisar con Claves, Ver Hojas y Probar */
+                  <div className="w-full flex items-center gap-1.5 flex-wrap">
+                    <button
+                      onClick={() => handleOpenExamForReview(rec)}
+                      className="flex-1 min-w-[155px] py-2 px-2.5 rounded-xl font-bold text-xs bg-[#673ab7] hover:bg-[#5b32a3] text-white shadow-md shadow-purple-600/30 transition-all cursor-pointer flex items-center justify-center space-x-1.5"
+                      title="Revisar examen en Google Forms con claves de respuesta oficiales y reactivos"
+                    >
+                      <FileSpreadsheet size={14} />
+                      <span>📝 Revisar en Google Forms</span>
+                    </button>
+
+                    <button
+                      onClick={() => setSelectedExamResults({ id: rec.examenId || rec.id, titulo: rec.titulo })}
+                      className="py-2 px-2.5 rounded-xl font-bold text-xs bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition-all cursor-pointer flex items-center justify-center space-x-1 shrink-0"
+                      title="Ver respuestas en tiempo real de alumnos en Google Sheets"
+                    >
+                      <FileSpreadsheet size={13} />
+                      <span>📊 Google Sheets</span>
+                    </button>
+
+                    <button
+                      onClick={() => handleOpenExamForStudent(rec)}
+                      className="py-2 px-2 rounded-xl font-bold text-xs bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 transition-all cursor-pointer flex items-center space-x-1 shrink-0"
+                      title="Probar contestar el examen como alumno sin claves"
+                    >
+                      <Eye size={13} />
+                      <span>👁️ Probar</span>
+                    </button>
+                  </div>
+                ) : (
+                  /* Vista Alumno y Tutor: Contestar sin clave con calificación inmediata */
+                  <button
+                    onClick={() => handleOpenExamForStudent(rec)}
+                    className="flex-1 py-2 px-3 rounded-xl font-bold text-xs bg-[#673ab7] hover:bg-[#5b32a3] text-white shadow-md shadow-purple-600/30 transition-all cursor-pointer flex items-center justify-center space-x-1.5"
+                  >
+                    <FileSpreadsheet size={14} />
+                    <span>📝 Contestar en Google Forms</span>
+                  </button>
+                )
+              ) : isPdf ? (
+                <button
+                  onClick={() => handleOpenResource(rec)}
+                  className="flex-1 py-2 px-3 rounded-xl font-bold text-xs bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 transition-all cursor-pointer flex items-center justify-center space-x-1.5"
+                >
+                  <FileText size={14} />
+                  <span>Abrir Guía PDF</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => handleOpenResource(rec)}
+                  className="flex-1 py-2 px-3 rounded-xl font-bold text-xs bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 transition-all cursor-pointer flex items-center justify-center space-x-1.5"
+                >
+                  <YouTubeIcon size={14} />
+                  <span>Ver Video</span>
                 </button>
               )}
 
@@ -848,7 +958,7 @@ export default function RecursosPage() {
           <Layers size={14} />
           <span>Explorar Recursos Aprobados</span>
           <span className="text-[10px] bg-white/10 px-2 py-0.5 rounded-full text-white font-mono">
-            {recursos.filter(r => r.estado === 'aprobado').length}
+            {tabApprovedCount}
           </span>
         </button>
 
@@ -864,7 +974,7 @@ export default function RecursosPage() {
           <CheckSquare size={14} />
           <span>📝 Exámenes Interactivos</span>
           <span className="text-[10px] bg-indigo-500/30 text-indigo-200 px-2 py-0.5 rounded-full font-mono border border-indigo-500/40">
-            {recursos.filter(r => r.tipo === 'examen').length}
+            {tabExamenesCount}
           </span>
         </button>
 
@@ -1511,8 +1621,28 @@ export default function RecursosPage() {
         <UploadExamModal
           isOpen={isUploadExamOpen}
           onClose={() => setIsUploadExamOpen(false)}
-          onSuccess={() => {
-            showToast('¡Examen en Word convertido y publicado en Google Form exitosamente!', 'success');
+          onSuccess={(nuevoExamen, msg, nuevoRecurso) => {
+            showToast(msg || '¡Examen en Word convertido y publicado en Google Form exitosamente!', 'success');
+            // Guardar localmente para persistencia en navegador ante recargas
+            if (typeof window !== 'undefined' && nuevoExamen) {
+              try {
+                const raw = localStorage.getItem('dojoia_custom_examenes') || '[]';
+                const list = JSON.parse(raw);
+                const filtered = list.filter((x: any) => x.id !== nuevoExamen.id);
+                filtered.unshift(nuevoExamen);
+                localStorage.setItem('dojoia_custom_examenes', JSON.stringify(filtered));
+              } catch (err) {
+                console.warn('Error guardando examen local:', err);
+              }
+            }
+            if (nuevoRecurso) {
+              setRecursos(prev => {
+                const exists = prev.some(r => r.id === nuevoRecurso.id || r.examenId === nuevoRecurso.examenId);
+                const next = exists ? prev.map(r => (r.id === nuevoRecurso.id ? nuevoRecurso : r)) : [nuevoRecurso, ...prev];
+                saveCachedRecursos(next);
+                return next;
+              });
+            }
             loadRecursos();
           }}
           defaultSemestre={semestreFilter !== 'all' ? semestreFilter : '3°'}
@@ -1521,16 +1651,27 @@ export default function RecursosPage() {
         />
       )}
 
-      {/* Modal para Contestar Examen (Alumnos - Sin Clave) */}
+      {/* Modal para Revisar o Contestar Examen (Google Forms) */}
       {selectedExamToTake && (
         <TakeExamModal
           isOpen={!!selectedExamToTake}
-          onClose={() => setSelectedExamToTake(null)}
+          onClose={() => {
+            setSelectedExamToTake(null);
+            setSelectedExamReviewMode(false);
+          }}
           examenId={selectedExamToTake.examenId || selectedExamToTake.id}
           examenTitulo={selectedExamToTake.titulo}
           semestre={selectedExamToTake.semestre}
           grupo={selectedExamToTake.grupo}
           materia={selectedExamToTake.materia}
+          isReviewMode={selectedExamReviewMode}
+          onOpenSheet={() => {
+            const exId = selectedExamToTake.examenId || selectedExamToTake.id;
+            const exTitulo = selectedExamToTake.titulo;
+            setSelectedExamToTake(null);
+            setSelectedExamReviewMode(false);
+            setSelectedExamResults({ id: exId, titulo: exTitulo });
+          }}
           onFinished={() => {
             loadRecursos();
           }}

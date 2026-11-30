@@ -12,7 +12,7 @@ import { PreguntaExamen } from '@/lib/recursos';
 interface UploadExamModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (nuevoExamen: any, msg: string) => void;
+  onSuccess: (nuevoExamen: any, msg: string, nuevoRecurso?: any) => void;
   defaultSemestre?: string;
   defaultGrupo?: string;
   defaultMateria?: string;
@@ -238,7 +238,7 @@ export default function UploadExamModal({
         throw new Error(data.error || 'Error al guardar el examen.');
       }
 
-      onSuccess(data.examen, data.message || 'Examen convertido y publicado con éxito.');
+      onSuccess(data.examen, data.message || 'Examen convertido y publicado con éxito.', data.recurso);
       onClose();
     } catch (err: any) {
       setErrorMessage(err.message || 'Ocurrió un error al guardar el examen.');

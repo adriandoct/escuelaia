@@ -350,5 +350,93 @@
         "explicacion": "HTTPS encripta el canal de comunicación protegiendo datos sensibles contra intercepciones."
       }
     ]
+  },
+  {
+    "id": "exam-005",
+    "recursoId": "rec-exam-005",
+    "titulo": "Examen Parcial: Pensamiento Matemático III - Funciones y Geometría Analítica",
+    "descripcion": "Evaluación oficial de opción múltiple Google Forms sobre funciones algebraicas, ecuaciones de la recta, parábola y cónicas para 3° Semestre Grupo 3APGA.",
+    "semestre": "3°",
+    "grupo": "3APGA",
+    "materia": "PENSAMIENTO MATEMÁTICO",
+    "docenteNombre": "JOSÉ ALFREDO RUÍZ CUEVAS",
+    "docenteEmail": "jose.ruiz@cecytebc.edu.mx",
+    "fechaCreacion": "2026-11-20T14:00:00Z",
+    "googleFormUrl": "https://docs.google.com/forms/d/e/1FAIpQLSc_PENSAMIENTO_MAT_3APGA/viewform",
+    "googleSheetUrl": "https://docs.google.com/spreadsheets/d/1_SHEET_PENSAMIENTO_MAT_3APGA/edit",
+    "totalPreguntas": 5,
+    "respuestasCount": 0,
+    "preguntas": [
+      {
+        "id": "jar-1",
+        "numero": 1,
+        "texto": "¿Cuál es la pendiente de la recta que pasa por los puntos A(2, 5) y B(6, 13)?",
+        "opciones": [
+          { "inciso": "A", "texto": "m = 1" },
+          { "inciso": "B", "texto": "m = 2" },
+          { "inciso": "C", "texto": "m = 3" },
+          { "inciso": "D", "texto": "m = 4" }
+        ],
+        "respuestaCorrecta": "B",
+        "puntos": 2,
+        "explicacion": "m = (y2 - y1) / (x2 - x1) = (13 - 5) / (6 - 2) = 8 / 4 = 2."
+      },
+      {
+        "id": "jar-2",
+        "numero": 2,
+        "texto": "¿Cuál es el dominio de la función f(x) = √(x - 4)?",
+        "opciones": [
+          { "inciso": "A", "texto": "Todos los números reales." },
+          { "inciso": "B", "texto": "[4, ∞)" },
+          { "inciso": "C", "texto": "(-∞, 4]" },
+          { "inciso": "D", "texto": "(0, ∞)" }
+        ],
+        "respuestaCorrecta": "B",
+        "puntos": 2,
+        "explicacion": "El radicando debe ser mayor o igual a cero: x - 4 >= 0 => x >= 4, es decir, [4, ∞)."
+      },
+      {
+        "id": "jar-3",
+        "numero": 3,
+        "texto": "La ecuación general de una circunferencia con centro en el origen C(0, 0) y radio r = 5 es:",
+        "opciones": [
+          { "inciso": "A", "texto": "x² + y² = 5" },
+          { "inciso": "B", "texto": "x² + y² = 10" },
+          { "inciso": "C", "texto": "x² + y² = 25" },
+          { "inciso": "D", "texto": "(x - 5)² + (y - 5)² = 0" }
+        ],
+        "respuestaCorrecta": "C",
+        "puntos": 2,
+        "explicacion": "Ecuación canónica: x² + y² = r² => x² + y² = 5² = 25."
+      },
+      {
+        "id": "jar-4",
+        "numero": 4,
+        "texto": "Dos rectas en el plano cartesiano son perpendiculares si y solo si el producto de sus pendientes es igual a:",
+        "opciones": [
+          { "inciso": "A", "texto": "0" },
+          { "inciso": "B", "texto": "1" },
+          { "inciso": "C", "texto": "-1" },
+          { "inciso": "D", "texto": "Infinito" }
+        ],
+        "respuestaCorrecta": "C",
+        "puntos": 2,
+        "explicacion": "m1 * m2 = -1 (o m2 = -1/m1) es la condición de perpendicularidad entre dos rectas."
+      },
+      {
+        "id": "jar-5",
+        "numero": 5,
+        "texto": "El vértice de la parábola cuya ecuación es y = (x - 3)² + 2 se ubica en el punto:",
+        "opciones": [
+          { "inciso": "A", "texto": "V(3, 2)" },
+          { "inciso": "B", "texto": "V(-3, 2)" },
+          { "inciso": "C", "texto": "V(3, -2)" },
+          { "inciso": "D", "texto": "V(0, 2)" }
+        ],
+        "respuestaCorrecta": "A",
+        "puntos": 2,
+        "explicacion": "La forma canónica y = a(x - h)² + k tiene vértice en (h, k) = (3, 2)."
+      }
+    ]
   }
 ]
