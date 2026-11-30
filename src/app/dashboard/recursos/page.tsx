@@ -106,6 +106,10 @@ export default function RecursosPage() {
       if (user.grado) setSemestreFilter(user.grado);
       if (user.grupo) setGrupoFilter(user.grupo);
     }
+
+    if (user?.role === 'docente' && user.name) {
+      setDocenteFilter(user.name);
+    }
   }, [user]);
 
   // Load resources from server with fallback to localStorage
@@ -271,7 +275,21 @@ export default function RecursosPage() {
   }, [recursos, user]);
 
   // Available docentes dynamically computed with counts
-  const availableDocentes = useMemo(() => {
+  const availableDocentes: [string, number][] = useMemo(() => {
+    // Si el usuario es un Docente logeado, la lista de maestros SOLO contiene al maestro logeado
+    if (isDocente && user) {
+      const uEmail = (user.email || '').toLowerCase().trim();
+      const uName = (user.name || '').toLowerCase().trim();
+
+      const myResourcesCount = recursos.filter(r => {
+        const rEmail = (r.autorEmail || '').toLowerCase().trim();
+        const rName = (r.autorNombre || '').toLowerCase().trim();
+        return (uEmail && rEmail === uEmail) || (uName && (rName === uName || uName.includes(rName) || rName.includes(uName)));
+      }).length;
+
+      return [[user.name || 'Mi Perfil Docente', myResourcesCount] as [string, number]];
+    }
+
     const counts: Record<string, number> = {};
     recursos.forEach(r => {
       if (r.estado === 'aprobado' || isAdminOrSuper) {
@@ -282,17 +300,25 @@ export default function RecursosPage() {
       }
     });
     return Object.entries(counts).sort((a, b) => a[0].localeCompare(b[0]));
-  }, [recursos, isAdminOrSuper]);
+  }, [recursos, isAdminOrSuper, isDocente, user]);
 
-  // Materias dinámicas por Maestro: Si hay un docente seleccionado, SOLO sus materias;
+  // Materias dinámicas por Maestro: Si hay un docente logeado, SOLO sus materias;
   // de lo contrario, únicamente las materias con recursos activos en el sistema.
-  const availableMaterias = useMemo(() => {
+  const availableMaterias: [string, number][] = useMemo(() => {
     const counts: Record<string, number> = {};
     recursos.forEach(r => {
-      if (r.estado === 'aprobado' || isAdminOrSuper) {
-        if (docenteFilter !== 'all') {
-          if ((r.autorNombre || '').toLowerCase().trim() !== docenteFilter.toLowerCase().trim()) return;
-        }
+      if (isDocente && user) {
+        const uEmail = (user.email || '').toLowerCase().trim();
+        const uName = (user.name || '').toLowerCase().trim();
+        const rEmail = (r.autorEmail || '').toLowerCase().trim();
+        const rName = (r.autorNombre || '').toLowerCase().trim();
+        const isMine = (uEmail && rEmail === uEmail) || (uName && (rName === uName || uName.includes(rName) || rName.includes(uName)));
+        if (!isMine) return;
+      } else if (docenteFilter !== 'all') {
+        if ((r.autorNombre || '').toLowerCase().trim() !== docenteFilter.toLowerCase().trim()) return;
+      }
+
+      if (r.estado === 'aprobado' || isAdminOrSuper || isDocente) {
         const mat = (r.materia || '').trim().toUpperCase();
         if (mat) {
           counts[mat] = (counts[mat] || 0) + 1;
@@ -300,7 +326,7 @@ export default function RecursosPage() {
       }
     });
     return Object.entries(counts).sort((a, b) => a[0].localeCompare(b[0]));
-  }, [recursos, docenteFilter, isAdminOrSuper]);
+  }, [recursos, docenteFilter, isAdminOrSuper, isDocente, user]);
 
   // Si cambia el docente y la materia seleccionada ya no pertenece a ese docente, resetear a 'TODAS'
   useEffect(() => {
@@ -315,24 +341,41 @@ export default function RecursosPage() {
   // Filtered resources based on tab and filters
   const displayedResources = useMemo(() => {
     return recursos.filter(r => {
+      // Regla estricta: Si el usuario es un Docente logeado, SOLO ve sus propios videos y recursos (salvo si entra a CINECLUB)
+      if (isDocente && user && activeTab !== 'cineclub') {
+        const uEmail = (user.email || '').toLowerCase().trim();
+        const uName = (user.name || '').toLowerCase().trim();
+        const rEmail = (r.autorEmail || '').toLowerCase().trim();
+        const rName = (r.autorNombre || '').toLowerCase().trim();
+
+        const matchEmail = uEmail && rEmail === uEmail;
+        const matchName = uName && (
+          rName === uName || 
+          uName.includes(rName) || 
+          rName.includes(uName)
+        );
+
+        if (!matchEmail && !matchName) return false;
+      }
+
       // Tab filtering
       if (activeTab === 'cineclub') {
         if (r.materia !== 'CINECLUB' && !r.externalUrl?.includes('drive.google.com')) return false;
       } else if (activeTab === 'examenes') {
         if (r.tipo !== 'examen') return false;
-        if (r.estado !== 'aprobado' && !isAdminOrSuper) return false;
+        if (r.estado !== 'aprobado' && !isAdminOrSuper && !isDocente) return false;
       } else if (activeTab === 'validacion') {
         if (r.estado !== 'pendiente') return false;
       } else if (activeTab === 'mis_recursos') {
         if (!user?.email) return false;
         if (r.autorEmail.toLowerCase() !== user.email.toLowerCase()) return false;
       } else if (activeTab === 'explorar') {
-        // Alumnos y Docentes solo ven aprobados en explorar
-        if (r.estado !== 'aprobado' && !isAdminOrSuper) return false;
+        // Alumnos solo ven aprobados. Docente ve todos sus propios recursos. Admin ve todo.
+        if (!isDocente && !isAdminOrSuper && r.estado !== 'aprobado') return false;
       }
 
       // Docente filter (Repositorio por Docente)
-      if (docenteFilter !== 'all') {
+      if (docenteFilter !== 'all' && !isDocente) {
         if (r.autorNombre.toLowerCase().trim() !== docenteFilter.toLowerCase().trim()) return false;
       }
 
@@ -998,16 +1041,25 @@ export default function RecursosPage() {
           {/* Filter Docente (Filtro por Docente) */}
           <div>
             <select
-              value={docenteFilter}
-              onChange={(e) => setDocenteFilter(e.target.value)}
-              className="w-full glass-input px-3 py-2 rounded-xl text-xs text-white bg-[#0b101d] border-emerald-500/30 focus:border-emerald-400 font-semibold text-emerald-300"
+              value={isDocente ? (user?.name || '') : docenteFilter}
+              onChange={(e) => !isDocente && setDocenteFilter(e.target.value)}
+              disabled={isDocente}
+              className={`w-full glass-input px-3 py-2 rounded-xl text-xs text-white bg-[#0b101d] border-emerald-500/30 focus:border-emerald-400 font-semibold ${
+                isDocente ? 'text-emerald-400 bg-emerald-950/20 cursor-default' : 'text-emerald-300'
+              }`}
             >
-              <option value="all">👨‍🏫 Todos los Docentes ({availableDocentes.length})</option>
-              {availableDocentes.map(([name, count]) => (
-                <option key={name} value={name}>
-                  {name} ({count} recurso{count > 1 ? 's' : ''})
-                </option>
-              ))}
+              {isDocente ? (
+                <option value={user?.name || ''}>👨‍🏫 {user?.name || 'Mi Perfil Docente'}</option>
+              ) : (
+                <>
+                  <option value="all">👨‍🏫 Todos los Docentes ({availableDocentes.length})</option>
+                  {availableDocentes.map(([name, count]) => (
+                    <option key={name} value={name}>
+                      {name} ({count} recurso{count > 1 ? 's' : ''})
+                    </option>
+                  ))}
+                </>
+              )}
             </select>
           </div>
 
@@ -1056,46 +1108,60 @@ export default function RecursosPage() {
         </div>
 
         {/* Quick Docentes Filter Tags (Repositorio por Maestro) */}
-        <div className="flex items-center space-x-2 overflow-x-auto pt-1 pb-1 text-xs no-scrollbar">
-          <span className="text-[10px] uppercase font-bold text-emerald-400 shrink-0 flex items-center space-x-1">
-            <span>👨‍🏫</span>
-            <span>Maestro:</span>
-          </span>
-          <button
-            onClick={() => setDocenteFilter('all')}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
-              docenteFilter === 'all'
-                ? 'bg-emerald-500 text-black font-bold shadow-sm'
-                : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
-            }`}
-          >
-            ⭐ Todos los Maestros ({availableDocentes.length})
-          </button>
-          {availableDocentes.map(([name, count]) => (
+        {isDocente && user ? (
+          <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">
+            <div className="flex items-center space-x-2">
+              <span className="p-1 rounded-lg bg-emerald-500/20 text-emerald-400 font-bold">👨‍🏫</span>
+              <span>
+                Maestro Activo: <strong className="text-white">{user.name}</strong> ({user.email}) • Mostrando únicamente tus videos y recursos de clase
+              </span>
+            </div>
+            <span className="text-[10px] bg-emerald-500/20 text-emerald-200 px-2.5 py-0.5 rounded-full font-mono font-bold border border-emerald-500/40">
+              {displayedResources.length} recurso{displayedResources.length === 1 ? '' : 's'}
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-center space-x-2 overflow-x-auto pt-1 pb-1 text-xs no-scrollbar">
+            <span className="text-[10px] uppercase font-bold text-emerald-400 shrink-0 flex items-center space-x-1">
+              <span>👨‍🏫</span>
+              <span>Maestro:</span>
+            </span>
             <button
-              key={name}
-              onClick={() => setDocenteFilter(docenteFilter === name ? 'all' : name)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 flex items-center space-x-1.5 ${
-                docenteFilter === name
-                  ? 'bg-emerald-500 text-black font-bold shadow-md shadow-emerald-500/20'
-                  : 'bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 border border-emerald-500/30'
+              onClick={() => setDocenteFilter('all')}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+                docenteFilter === 'all'
+                  ? 'bg-emerald-500 text-black font-bold shadow-sm'
+                  : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
               }`}
             >
-              <span>{name}</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                docenteFilter === name ? 'bg-black/30 text-white' : 'bg-emerald-400/20 text-emerald-200'
-              }`}>
-                {count}
-              </span>
+              ⭐ Todos los Maestros ({availableDocentes.length})
             </button>
-          ))}
-        </div>
+            {availableDocentes.map(([name, count]) => (
+              <button
+                key={name}
+                onClick={() => setDocenteFilter(docenteFilter === name ? 'all' : name)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 flex items-center space-x-1.5 ${
+                  docenteFilter === name
+                    ? 'bg-emerald-500 text-black font-bold shadow-md shadow-emerald-500/20'
+                    : 'bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 border border-emerald-500/30'
+                }`}
+              >
+                <span>{name}</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                  docenteFilter === name ? 'bg-black/30 text-white' : 'bg-emerald-400/20 text-emerald-200'
+                }`}>
+                  {count}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Quick Materia Filter Tags - SOLO las materias del Maestro */}
         <div className="flex items-center space-x-2 overflow-x-auto pt-1 pb-1 text-xs no-scrollbar border-t border-white/5">
           <span className="text-[10px] uppercase font-bold text-cyan-400 shrink-0 flex items-center space-x-1">
             <span>📖</span>
-            <span>{docenteFilter !== 'all' ? `Materias de ${docenteFilter}:` : 'Materias:'}</span>
+            <span>{isDocente ? 'Tus Materias:' : (docenteFilter !== 'all' ? `Materias de ${docenteFilter}:` : 'Materias:')}</span>
           </span>
           <button
             onClick={() => setMateriaFilter('TODAS')}
@@ -1105,7 +1171,7 @@ export default function RecursosPage() {
                 : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
             }`}
           >
-            {docenteFilter !== 'all' ? '⭐ Todas sus materias' : '⭐ Todas las materias'}
+            {isDocente ? '⭐ Todas tus materias' : (docenteFilter !== 'all' ? '⭐ Todas sus materias' : '⭐ Todas las materias')}
           </button>
           {availableMaterias.map(([m, count]) => (
             <button
@@ -1131,7 +1197,7 @@ export default function RecursosPage() {
       {/* Toolbar: Active Filters & View Grouping Selector (Cuadrícula vs Por Docente) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center flex-wrap gap-2 text-xs">
-          {docenteFilter !== 'all' && (
+          {docenteFilter !== 'all' && !isDocente && (
             <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold shadow-sm">
               <span>👨‍🏫 Recursos de: <strong>{docenteFilter}</strong></span>
               <button 
