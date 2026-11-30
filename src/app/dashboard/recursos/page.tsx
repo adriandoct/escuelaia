@@ -482,15 +482,15 @@ export default function RecursosPage() {
               <span className="text-[10px] text-purple-300/80 font-mono mt-0.5">Google Drive • Todos los Semestres</span>
             </div>
           ) : isExamen ? (
-            <div className="w-full h-full flex flex-col items-center justify-center p-4 bg-gradient-to-br from-indigo-950/70 via-purple-950/40 to-black text-emerald-400 group-hover:scale-105 transition-transform duration-300">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-600 via-purple-600 to-emerald-500 text-white flex items-center justify-center shadow-lg shadow-purple-600/30 mb-2">
-                <CheckSquare size={24} />
+            <div className="w-full h-full flex flex-col items-center justify-center p-4 bg-gradient-to-br from-[#673ab7]/30 via-purple-950/50 to-black text-purple-200 group-hover:scale-105 transition-transform duration-300">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#673ab7] to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-purple-600/30 mb-2">
+                <FileSpreadsheet size={24} />
               </div>
               <span className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
-                <span>Examen Interactivo</span>
+                <span>Google Forms</span>
               </span>
-              <span className="text-[10px] text-emerald-300/90 font-mono mt-0.5">
-                {rec.totalPreguntas || 5} Preguntas • {isAlumnoOrTutor ? 'Sin Clave' : 'Google Form con Clave'}
+              <span className="text-[10px] text-purple-300 font-mono mt-0.5">
+                {rec.totalPreguntas || 5} Preguntas • {isAlumnoOrTutor ? 'Autocalificable al instante' : 'Google Form con Clave'}
               </span>
             </div>
           ) : isPdf ? (
@@ -640,7 +640,7 @@ export default function RecursosPage() {
                     ? 'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white shadow-md shadow-purple-600/30 font-black'
                     : isExamen
                     ? isAlumnoOrTutor
-                      ? 'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-black shadow-md shadow-emerald-500/30 font-black'
+                      ? 'bg-[#673ab7] hover:bg-[#5b32a3] text-white shadow-md shadow-purple-600/30 font-bold'
                       : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40'
                     : isPdf
                     ? 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40'
@@ -656,13 +656,13 @@ export default function RecursosPage() {
                 ) : isExamen ? (
                   isAlumnoOrTutor ? (
                     <>
-                      <CheckSquare size={14} />
-                      <span>✍️ Contestar Examen (Sin Clave)</span>
+                      <FileSpreadsheet size={14} />
+                      <span>📝 Contestar en Google Forms</span>
                     </>
                   ) : (
                     <>
                       <FileSpreadsheet size={14} />
-                      <span>📊 Ver en Google Sheet</span>
+                      <span>📊 Google Sheets (Resultados)</span>
                     </>
                   )
                 ) : isPdf ? (
@@ -678,15 +678,15 @@ export default function RecursosPage() {
                 )}
               </button>
 
-              {/* Botón extra para Docente / Admin: Probar examen como alumno */}
+              {/* Botón extra para Docente / Admin: Probar examen como alumno en Google Forms */}
               {isExamen && (canUpload || isAdminOrSuper) && (
                 <button
                   onClick={() => setSelectedExamToTake(rec)}
-                  className="py-2 px-2.5 rounded-xl font-bold text-xs bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 transition-all cursor-pointer flex items-center space-x-1 shrink-0"
-                  title="Probar examen sin ver las claves (vista alumno)"
+                  className="py-2 px-2.5 rounded-xl font-bold text-xs bg-[#673ab7]/20 hover:bg-[#673ab7]/40 text-purple-300 border border-purple-500/40 transition-all cursor-pointer flex items-center space-x-1 shrink-0"
+                  title="Ver y contestar en Google Forms (vista alumno con autocalificación)"
                 >
                   <Eye size={13} />
-                  <span>Probar</span>
+                  <span>Ver Form</span>
                 </button>
               )}
 

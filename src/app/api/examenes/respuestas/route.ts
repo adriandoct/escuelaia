@@ -172,11 +172,30 @@ export async function POST(req: Request) {
     let aciertos = 0;
     const totalPreguntas = examen.preguntas.length;
 
-    examen.preguntas.forEach((p) => {
-      const respuestaAlumno = respuestas[p.id];
-      if (respuestaAlumno && String(respuestaAlumno).trim().toUpperCase() === String(p.respuestaCorrecta).trim().toUpperCase()) {
+    const desglosePreguntas = examen.preguntas.map((p, idx) => {
+      const respAlumno = respuestas[p.id];
+      const esCorrecta = !!(respAlumno && String(respAlumno).trim().toUpperCase() === String(p.respuestaCorrecta).trim().toUpperCase());
+      if (esCorrecta) {
         aciertos++;
       }
+
+      const optAlumno = p.opciones.find(o => o.inciso.toUpperCase() === String(respAlumno || '').toUpperCase());
+      const optCorrecta = p.opciones.find(o => o.inciso.toUpperCase() === String(p.respuestaCorrecta || '').toUpperCase());
+
+      return {
+        id: p.id,
+        numero: idx + 1,
+        texto: p.texto,
+        opciones: p.opciones,
+        respuestaAlumno: respAlumno ? String(respAlumno).toUpperCase() : null,
+        textoAlumno: optAlumno ? optAlumno.texto : '',
+        respuestaCorrecta: p.respuestaCorrecta ? String(p.respuestaCorrecta).toUpperCase() : '',
+        textoCorrecto: optCorrecta ? optCorrecta.texto : '',
+        esCorrecta,
+        puntos: esCorrecta ? 1 : 0,
+        puntosPosibles: 1,
+        explicacion: p.explicacion || ''
+      };
     });
 
     const porcentaje = totalPreguntas > 0 ? Math.round((aciertos / totalPreguntas) * 100) : 0;
@@ -219,7 +238,8 @@ export async function POST(req: Request) {
         porcentaje,
         aprobado: calificacion >= 6,
         fecha,
-        hora
+        hora,
+        desglosePreguntas
       }
     });
 
